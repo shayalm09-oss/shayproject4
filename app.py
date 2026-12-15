@@ -1,5 +1,6 @@
 import os
 import kagglehub
+import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 from sklearn.linear_model import LogisticRegression
@@ -62,6 +63,10 @@ st.markdown("""
         background-color: #2a9d8f;
         color: white;
     }
+    /* Style progress bar in ocean blue/teal */
+    div[data-testid="stProgress"] > div > div > div > div {
+        background: linear-gradient(90deg, #1e6091 0%, #2a9d8f 100%);
+    }
     .result-extrovert {
         background-color: #ffffff;
         border-left: 6px solid #2a9d8f;
@@ -69,6 +74,7 @@ st.markdown("""
         padding: 22px;
         border-radius: 12px;
         margin-top: 20px;
+        margin-bottom: 15px;
         box-shadow: 0 4px 12px rgba(0,0,0,0.06);
     }
     .result-introvert {
@@ -78,6 +84,7 @@ st.markdown("""
         padding: 22px;
         border-radius: 12px;
         margin-top: 20px;
+        margin-bottom: 15px;
         box-shadow: 0 4px 12px rgba(0,0,0,0.06);
     }
     .sidebar-card {
@@ -132,7 +139,7 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# 5. Load data and train model
+# 5. Load data and train model (also returns df for the scatter plot)
 @st.cache_resource
 def load_and_train():
     path = kagglehub.dataset_download("rakeshkapilavai/extrovert-vs-introvert-behavior-data")
@@ -154,10 +161,10 @@ def load_and_train():
     
     model = LogisticRegression()
     model.fit(X, y)
-    return model
+    return model, df
 
 with st.spinner("Preparing the model..."):
-    model = load_and_train()
+    model, df = load_and_train()
 
 # 6. Input form
 with st.form("personality_form"):
@@ -177,7 +184,7 @@ with st.form("personality_form"):
     st.write("")
     submitted = st.form_submit_button("🔍 Discover My Personality")
 
-# 7. Display result on button click
+# 7. Display result, visual probability meter, and comparison chart
 if submitted:
     user_data = pd.DataFrame([[alone, events, outside, friends, posts]], columns=[
         'Time_spent_Alone',
@@ -190,6 +197,7 @@ if submitted:
     prediction = model.predict(user_data)[0]
     probability = model.predict_proba(user_data)[0]
     
+    # Result Card
     if prediction == 1:
         st.markdown(f"""
         <div class="result-extrovert">
@@ -206,3 +214,39 @@ if submitted:
             <p style="margin-bottom:0;">It looks like you value quiet time to recharge, enjoy peaceful moments, and prefer a close-knit circle of friends.</p>
         </div>
         """, unsafe_allow_html=True)
+
+    # Feature 1: Visual Probability Meter
+    st.markdown("#### 📊 Personality Spectrum")
+    col_left, col_right = st.columns(2)
+    with col_left:
+        st.write(f"🌊 **Introvert:** {probability[0]*100:.1f}%")
+    with col_right:
+        st.markdown(f"<div style='text-align: right;'>☀️ <b>Extrovert:</b> {probability[1]*100:.1f}%</div>", unsafe_allow_html=True)
+    
+    st.progress(float(probability[1]))
+
+    # Feature 2: "Behind the Scenes" Scatter Plot showing where the user stands
+    with st.expander("📍 Want to see where you stand compared to 2,900 people?"):
+        st.write("This chart shows all 2,900 people from our dataset based on **Hours Spent Alone** vs. **Social Event Attendance**. The red star marks **your position**:")
+        
+        fig, ax = plt.subplots(figsize=(7, 4))
+        
+        introverts = df[df['Personality'] == 0]
+        extroverts = df[df['Personality'] == 1]
+        
+        ax.scatter(introverts['Time_spent_Alone'], introverts['Social_event_attendance'],
+                   color='#1e6091', alpha=0.35, label='Introverts (Dataset)')
+        ax.scatter(extroverts['Time_spent_Alone'], extroverts['Social_event_attendance'],
+                   color='#2a9d8f', alpha=0.35, label='Extroverts (Dataset)')
+        
+        # Plot the user's point as a prominent star
+        ax.scatter([alone], [events], color='#e63946', s=250, marker='*',
+                   edgecolors='black', linewidths=1.2, zorder=5, label='You are here!')
+        
+        ax.set_xlabel("Hours Spent Alone per Day")
+        ax.set_ylabel("Social Event Attendance (0-10)")
+        ax.set_title("Your Social Routine vs. The Dataset")
+        ax.legend(loc='upper right')
+        ax.grid(True, linestyle='--', alpha=0.4)
+        
+        st.pyplot(fig)
