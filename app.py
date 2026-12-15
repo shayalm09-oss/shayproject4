@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 from sklearn.linear_model import LogisticRegression
 
-# 1. הגדרות עמוד (כולל פתיחה אוטומטית של סרגל הצד)
+# 1. הגדרות עמוד
 st.set_page_config(
     page_title="מוחצן או מופנם?",
     page_icon="🧭",
@@ -12,36 +12,49 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# 2. עיצוב מותאם אישית: גווני כחול-אוקיינוס וטורקיז + יישור לימין
+# 2. עיצוב מותאם אישית: רקע כחול פסטלי בהיר + סרגל צד משמאל באנגלית
 st.markdown("""
 <style>
+    /* רקע כחול פסטלי בהיר לכל האתר */
     .stApp {
-        direction: rtl;
-        text-align: right;
-        background-color: #f8fafc;
+        background-color: #e3f2fd;
     }
-    section[data-testid="stSidebar"] {
+    /* יישור לימין עבור התוכן המרכזי בעברית */
+    .main .block-container {
         direction: rtl;
         text-align: right;
-        background-color: #eef5f9;
+    }
+    /* סרגל צד משמאל באנגלית (LTR) */
+    section[data-testid="stSidebar"] {
+        direction: ltr;
+        text-align: left;
+        background-color: #d0e7fa;
     }
     .header-box {
-        background: linear-gradient(135deg, #0f4c81 0%, #008080 100%);
+        background: linear-gradient(135deg, #1e6091 0%, #2a9d8f 100%);
         color: white;
         padding: 30px 20px;
         border-radius: 16px;
         text-align: center;
         margin-bottom: 25px;
-        box-shadow: 0 6px 15px rgba(15, 76, 129, 0.15);
+        box-shadow: 0 6px 15px rgba(30, 96, 145, 0.15);
+    }
+    /* כרטיס לבן נקי לטופס כדי שיבלוט על הרקע הפסטלי */
+    div[data-testid="stForm"] {
+        background-color: #ffffff;
+        padding: 25px;
+        border-radius: 16px;
+        border: 1px solid #bbdefb;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
     }
     .form-title {
-        color: #0f4c81;
+        color: #1e6091;
         font-size: 22px;
         font-weight: bold;
         margin-bottom: 15px;
     }
     div.stButton > button, div[data-testid="stFormSubmitButton"] > button {
-        background-color: #0f4c81;
+        background-color: #1e6091;
         color: white;
         border: none;
         border-radius: 10px;
@@ -51,69 +64,70 @@ st.markdown("""
         width: 100%;
     }
     div.stButton > button:hover, div[data-testid="stFormSubmitButton"] > button:hover {
-        background-color: #008080;
+        background-color: #2a9d8f;
         color: white;
     }
     .result-extrovert {
-        background-color: #e6f4f1;
-        border-right: 6px solid #008080;
+        background-color: #ffffff;
+        border-right: 6px solid #2a9d8f;
         color: #0b3d3d;
         padding: 22px;
         border-radius: 12px;
         margin-top: 20px;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.06);
     }
     .result-introvert {
-        background-color: #e8f1f8;
-        border-right: 6px solid #0f4c81;
+        background-color: #ffffff;
+        border-right: 6px solid #1e6091;
         color: #0a2e4d;
         padding: 22px;
         border-radius: 12px;
         margin-top: 20px;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.06);
     }
     .sidebar-card {
-        background-color: white;
+        background-color: #ffffff;
         padding: 15px;
         border-radius: 10px;
-        border-right: 4px solid #008080;
+        border-left: 4px solid #1e6091;
         margin-bottom: 15px;
         box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        color: #1a202c;
     }
 </style>
 """, unsafe_allow_html=True)
 
-# 3. סרגל צד עם הסבר פשוט וברור לכל אחד
+# 3. סרגל צד משמאל באנגלית פשוטה וברורה לכולם
 with st.sidebar:
-    st.markdown("## 💡 איך האתר הזה עובד?")
+    st.markdown("## 💡 How Does It Work?")
     
     st.markdown("""
     <div class="sidebar-card">
-        <b>הרעיון בקצרה:</b><br>
-        המחשב למד דפוסים מתוך תשובות של <b>2,900 אנשים</b> אמיתיים, וכך הוא יודע לזהות את הקשר בין ההרגלים היומיומיים שלנו לבין האופי שלנו.
+        <b>The Idea in Simple Words:</b><br>
+        The computer learned patterns from the daily habits of <b>2,900 real people</b>. Based on those examples, it can recognize whether someone tends to be more outgoing or quiet.
     </div>
     """, unsafe_allow_html=True)
 
     st.markdown("""
     <div class="sidebar-card">
-        <b>מה המחשב בודק?</b><br>
-        הוא משקלל יחד 5 הרגלים פשוטים:<br>
-        • כמה זמן אנחנו אוהבים להיות לבד<br>
-        • כמה אנחנו יוצאים מהבית<br>
-        • השתתפות באירועים חברתיים<br>
-        • גודל מעגל החברים הקרובים<br>
-        • כמה אנחנו משתפים ברשתות
+        <b>What Does It Look At?</b><br>
+        It combines 5 everyday habits:<br>
+        • Hours spent alone each day<br>
+        • Going out during the week<br>
+        • Attending social events<br>
+        • Size of close friend circle<br>
+        • Social media posting frequency
     </div>
     """, unsafe_allow_html=True)
 
     st.markdown("""
     <div class="sidebar-card">
-        <b>כמה זה מדויק?</b><br>
-        בבדיקות שערכנו על מאות אנשים, המודל צדק ב-<b>93% מהמקרים</b>!
+        <b>How Accurate Is It?</b><br>
+        When tested on hundreds of new people it had never seen before, the model guessed correctly <b>93% of the time</b>!
     </div>
     """, unsafe_allow_html=True)
 
-# 4. כותרת ראשית מעוצבת
+# 4. כותרת ראשית מעוצבת בעברית
 st.markdown("""
 <div class="header-box">
     <h1 style="margin:0; font-size: 32px;">🧭 מבחן האישיות: מוחצן או מופנם?</h1>
@@ -150,7 +164,7 @@ def load_and_train():
 with st.spinner("מכין את המודל..."):
     model = load_and_train()
 
-# 6. טופס הזנת נתונים עם המשפט המקורי והמזמין
+# 6. טופס הזנת נתונים
 with st.form("personality_form"):
     st.markdown('<div class="form-title">📝 ספרו לנו קצת על השגרה שלכם:</div>', unsafe_allow_html=True)
     
