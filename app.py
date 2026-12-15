@@ -5,50 +5,78 @@ import streamlit as st
 from sklearn.linear_model import LogisticRegression
 
 # 1. הגדרות עמוד
-st.set_page_config(page_title="מוחצן או מופנם?", page_icon="🧠", layout="centered")
+st.set_page_config(page_title="מוחצן או מופנם?", page_icon="🧭", layout="centered")
 
-# 2. עיצוב מותאם אישית (יישור לימין + כרטיסיות יפות)
+# 2. עיצוב מותאם אישית: גווני כחול-אוקיינוס וטורקיז (ללא סגול או ורוד)
 st.markdown("""
 <style>
     .stApp {
         direction: rtl;
         text-align: right;
+        background-color: #f8fafc;
     }
     .header-box {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background: linear-gradient(135deg, #0f4c81 0%, #008080 100%);
         color: white;
-        padding: 25px;
-        border-radius: 15px;
+        padding: 30px 20px;
+        border-radius: 16px;
         text-align: center;
         margin-bottom: 25px;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        box-shadow: 0 6px 15px rgba(15, 76, 129, 0.15);
+    }
+    .form-title {
+        color: #0f4c81;
+        font-size: 22px;
+        font-weight: bold;
+        margin-bottom: 15px;
+    }
+    /* עיצוב הכפתור בצבע כחול-טורקיז */
+    div.stButton > button, div[data-testid="stFormSubmitButton"] > button {
+        background-color: #0f4c81;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 12px 24px;
+        font-size: 18px;
+        font-weight: bold;
+        width: 100%;
+    }
+    div.stButton > button:hover, div[data-testid="stFormSubmitButton"] > button:hover {
+        background-color: #008080;
+        color: white;
     }
     .result-extrovert {
-        background-color: #e6f4ea;
-        border-right: 6px solid #34a853;
-        padding: 20px;
-        border-radius: 10px;
+        background-color: #e6f4f1;
+        border-right: 6px solid #008080;
+        color: #0b3d3d;
+        padding: 22px;
+        border-radius: 12px;
         margin-top: 20px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
     }
     .result-introvert {
-        background-color: #e8f0fe;
-        border-right: 6px solid #4285f4;
-        padding: 20px;
-        border-radius: 10px;
+        background-color: #e8f1f8;
+        border-right: 6px solid #0f4c81;
+        color: #0a2e4d;
+        padding: 22px;
+        border-radius: 12px;
         margin-top: 20px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
     }
 </style>
 """, unsafe_allow_html=True)
 
-# 3. כותרת מעוצבת בראש האתר
+# 3. כותרת ראשית מעוצבת
 st.markdown("""
 <div class="header-box">
-    <h1>🧠 מבחן האישיות: מוחצן או מופנם?</h1>
-    <p style="font-size: 18px; margin-bottom: 0;">הזינו את ההרגלים היומיומיים שלכם, והמודל שלמד מ-2,900 אנשים יחזה את סוג האישיות שלכם!</p>
+    <h1 style="margin:0; font-size: 32px;">🧭 מבחן האישיות: מוחצן או מופנם?</h1>
+    <p style="font-size: 17px; margin-top: 10px; margin-bottom: 0; opacity: 0.95;">
+        מלאו את הפרטים על השגרה החברתית שלכם, והמודל שלמד מ-2,900 אנשים יחזה את סוג האישיות שלכם
+    </p>
 </div>
 """, unsafe_allow_html=True)
 
-# 4. טעינת הדאטה ואימון המודל (עם התיקון לשגיאה!)
+# 4. טעינת הדאטה ואימון המודל
 @st.cache_resource
 def load_and_train():
     path = kagglehub.dataset_download("rakeshkapilavai/extrovert-vs-introvert-behavior-data")
@@ -56,7 +84,6 @@ def load_and_train():
     df = pd.read_csv(os.path.join(path, files[0]))
     
     df = df.dropna()
-    # התיקון: המרה מפורשת למספרים שלמים (int)
     df['Personality'] = df['Personality'].replace({'Extrovert': 1, 'Introvert': 0}).astype(int)
     
     features = [
@@ -73,27 +100,29 @@ def load_and_train():
     model.fit(X, y)
     return model
 
-with st.spinner("מכין את המודל עבורכם..."):
+with st.spinner("מכין את המודל..."):
     model = load_and_train()
 
-# 5. שאלון אינטראקטיבי מסודר בשתי עמודות
-st.subheader("📝 ספרו לנו קצת על השגרה שלכם:")
+# 5. טופס הזנת נתונים נקי ומסודר (תיבות מספר + רשימות בחירה)
+with st.form("personality_form"):
+    st.markdown('<div class="form-title">📋 הזינו את הנתונים שלכם:</div>', unsafe_allow_html=True)
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        alone = st.number_input("🏠 כמה שעות ביום אתם מבלים לבד? (0 עד 11)", min_value=0, max_value=11, value=4, step=1)
+        outside = st.selectbox("🚶 כמה פעמים בשבוע אתם יוצאים לבילוי?", options=[0, 1, 2, 3, 4, 5, 6, 7], index=4)
+        posts = st.selectbox("📱 תדירות העלאת פוסטים לרשתות (0 = נמוכה, 10 = גבוהה):", options=list(range(11)), index=4)
 
-col1, col2 = st.columns(2)
+    with col2:
+        friends = st.number_input("👯 כמה חברים קרובים יש לכם? (0 עד 15)", min_value=0, max_value=15, value=7, step=1)
+        events = st.selectbox("🎉 השתתפות באירועים חברתיים (0 = נמוכה, 10 = גבוהה):", options=list(range(11)), index=5)
 
-with col1:
-    alone = st.slider("🏠 שעות ביום לבד:", 0, 11, 4)
-    events = st.slider("🎉 השתתפות באירועים (0-10):", 0, 10, 5)
-    outside = st.slider("🚶 יציאות לבילוי בשבוע (0-7):", 0, 7, 4)
+    st.write("")
+    submitted = st.form_submit_button("🔍 גלו מה האישיות שלי")
 
-with col2:
-    friends = st.slider("👯 מספר חברים קרובים (0-15):", 0, 15, 7)
-    posts = st.slider("📱 תדירות פוסטים ברשתות (0-10):", 0, 10, 4)
-
-st.write("") # רווח קטן
-
-# 6. כפתור חיזוי מעוצב ותוצאה
-if st.button("✨ גלו מה האישיות שלי! ✨", use_container_width=True):
+# 6. הצגת התוצאה בלחיצה על הכפתור
+if submitted:
     user_data = pd.DataFrame([[alone, events, outside, friends, posts]], columns=[
         'Time_spent_Alone',
         'Social_event_attendance',
@@ -105,21 +134,19 @@ if st.button("✨ גלו מה האישיות שלי! ✨", use_container_width=T
     prediction = model.predict(user_data)[0]
     probability = model.predict_proba(user_data)[0]
     
-    st.balloons() # אפקט חגיגי!
-    
     if prediction == 1:
         st.markdown(f"""
         <div class="result-extrovert">
-            <h2>🎉 התוצאה: אתם מוחצנים (Extrovert)!</h2>
+            <h2 style="margin-top:0;">☀️ התוצאה: אתם מוחצנים (Extrovert)!</h2>
             <p style="font-size: 18px;">רמת ביטחון של המודל: <b>{probability[1]*100:.1f}%</b></p>
-            <p>נראה שאתם מקבלים אנרגיה מחברה, אוהבים לצאת, לפגוש אנשים ולהיות במרכז העניינים!</p>
+            <p style="margin-bottom:0;">נראה שאתם מקבלים אנרגיה מחברה, נהנים לצאת, לפגוש אנשים ולהיות בסביבה פעילה וחברתית!</p>
         </div>
         """, unsafe_allow_html=True)
     else:
         st.markdown(f"""
         <div class="result-introvert">
-            <h2>📚 התוצאה: אתם מופנמים (Introvert)!</h2>
+            <h2 style="margin-top:0;">🌊 התוצאה: אתם מופנמים (Introvert)!</h2>
             <p style="font-size: 18px;">רמת ביטחון של המודל: <b>{probability[0]*100:.1f}%</b></p>
-            <p>נראה שאתם מעריכים זמן שקט עם עצמכם, נטענים ברגעים רגועים ומעדיפים מעגל חברים מצומצם ואיכותי.</p>
+            <p style="margin-bottom:0;">נראה שאתם מעריכים זמן שקט עם עצמכם, נטענים ברגעים רגועים ומעדיפים מעגל חברים מצומצם ואיכותי.</p>
         </div>
         """, unsafe_allow_html=True)
