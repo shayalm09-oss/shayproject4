@@ -139,7 +139,7 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# 5. Load data and train model (also returns df for the scatter plot)
+# 5. Load data and train model
 @st.cache_resource
 def load_and_train():
     path = kagglehub.dataset_download("rakeshkapilavai/extrovert-vs-introvert-behavior-data")
@@ -184,7 +184,7 @@ with st.form("personality_form"):
     st.write("")
     submitted = st.form_submit_button("🔍 Discover My Personality")
 
-# 7. Display result, visual probability meter, and comparison chart
+# 7. Display result, balloons, meter, and comparison chart
 if submitted:
     user_data = pd.DataFrame([[alone, events, outside, friends, posts]], columns=[
         'Time_spent_Alone',
@@ -196,6 +196,10 @@ if submitted:
     
     prediction = model.predict(user_data)[0]
     probability = model.predict_proba(user_data)[0]
+    
+    # Visual celebration & notification that the model finished!
+    st.toast("Done! Here is your result ✅")
+    st.balloons()
     
     # Result Card
     if prediction == 1:
@@ -215,8 +219,8 @@ if submitted:
         </div>
         """, unsafe_allow_html=True)
 
-    # Feature 1: Visual Probability Meter
-    st.markdown("#### 📊 Personality Spectrum")
+    # Feature 1: Simple Result Meter
+    st.markdown("#### 📊 Your Result Meter")
     col_left, col_right = st.columns(2)
     with col_left:
         st.write(f"🌊 **Introvert:** {probability[0]*100:.1f}%")
@@ -225,7 +229,7 @@ if submitted:
     
     st.progress(float(probability[1]))
 
-    # Feature 2: "Behind the Scenes" Scatter Plot showing where the user stands
+    # Feature 2: "Behind the Scenes" Scatter Plot
     with st.expander("📍 Want to see where you stand compared to 2,900 people?"):
         st.write("This chart shows all 2,900 people from our dataset based on **Hours Spent Alone** vs. **Social Event Attendance**. The red star marks **your position**:")
         
