@@ -4,16 +4,26 @@ import pandas as pd
 import streamlit as st
 from sklearn.linear_model import LogisticRegression
 
-# 1. הגדרות עמוד
-st.set_page_config(page_title="מוחצן או מופנם?", page_icon="🧭", layout="centered")
+# 1. הגדרות עמוד (כולל פתיחה אוטומטית של סרגל הצד)
+st.set_page_config(
+    page_title="מוחצן או מופנם?",
+    page_icon="🧭",
+    layout="centered",
+    initial_sidebar_state="expanded"
+)
 
-# 2. עיצוב מותאם אישית: גווני כחול-אוקיינוס וטורקיז (ללא סגול או ורוד)
+# 2. עיצוב מותאם אישית: גווני כחול-אוקיינוס וטורקיז + יישור לימין
 st.markdown("""
 <style>
     .stApp {
         direction: rtl;
         text-align: right;
         background-color: #f8fafc;
+    }
+    section[data-testid="stSidebar"] {
+        direction: rtl;
+        text-align: right;
+        background-color: #eef5f9;
     }
     .header-box {
         background: linear-gradient(135deg, #0f4c81 0%, #008080 100%);
@@ -30,7 +40,6 @@ st.markdown("""
         font-weight: bold;
         margin-bottom: 15px;
     }
-    /* עיצוב הכפתור בצבע כחול-טורקיז */
     div.stButton > button, div[data-testid="stFormSubmitButton"] > button {
         background-color: #0f4c81;
         color: white;
@@ -63,20 +72,58 @@ st.markdown("""
         margin-top: 20px;
         box-shadow: 0 4px 10px rgba(0,0,0,0.05);
     }
+    .sidebar-card {
+        background-color: white;
+        padding: 15px;
+        border-radius: 10px;
+        border-right: 4px solid #008080;
+        margin-bottom: 15px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
 </style>
 """, unsafe_allow_html=True)
 
-# 3. כותרת ראשית מעוצבת
+# 3. סרגל צד עם הסבר פשוט וברור לכל אחד
+with st.sidebar:
+    st.markdown("## 💡 איך האתר הזה עובד?")
+    
+    st.markdown("""
+    <div class="sidebar-card">
+        <b>הרעיון בקצרה:</b><br>
+        המחשב למד דפוסים מתוך תשובות של <b>2,900 אנשים</b> אמיתיים, וכך הוא יודע לזהות את הקשר בין ההרגלים היומיומיים שלנו לבין האופי שלנו.
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="sidebar-card">
+        <b>מה המחשב בודק?</b><br>
+        הוא משקלל יחד 5 הרגלים פשוטים:<br>
+        • כמה זמן אנחנו אוהבים להיות לבד<br>
+        • כמה אנחנו יוצאים מהבית<br>
+        • השתתפות באירועים חברתיים<br>
+        • גודל מעגל החברים הקרובים<br>
+        • כמה אנחנו משתפים ברשתות
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="sidebar-card">
+        <b>כמה זה מדויק?</b><br>
+        בבדיקות שערכנו על מאות אנשים, המודל צדק ב-<b>93% מהמקרים</b>!
+    </div>
+    """, unsafe_allow_html=True)
+
+# 4. כותרת ראשית מעוצבת
 st.markdown("""
 <div class="header-box">
     <h1 style="margin:0; font-size: 32px;">🧭 מבחן האישיות: מוחצן או מופנם?</h1>
     <p style="font-size: 17px; margin-top: 10px; margin-bottom: 0; opacity: 0.95;">
-        מלאו את הפרטים על השגרה החברתית שלכם, והמודל שלמד מ-2,900 אנשים יחזה את סוג האישיות שלכם
+        ענו על 5 שאלות קצרות על השגרה שלכם וגלו מה סוג האישיות שלכם
     </p>
 </div>
 """, unsafe_allow_html=True)
 
-# 4. טעינת הדאטה ואימון המודל
+# 5. טעינת הדאטה ואימון המודל
 @st.cache_resource
 def load_and_train():
     path = kagglehub.dataset_download("rakeshkapilavai/extrovert-vs-introvert-behavior-data")
@@ -103,9 +150,9 @@ def load_and_train():
 with st.spinner("מכין את המודל..."):
     model = load_and_train()
 
-# 5. טופס הזנת נתונים נקי ומסודר (תיבות מספר + רשימות בחירה)
+# 6. טופס הזנת נתונים עם המשפט המקורי והמזמין
 with st.form("personality_form"):
-    st.markdown('<div class="form-title">📋 הזינו את הנתונים שלכם:</div>', unsafe_allow_html=True)
+    st.markdown('<div class="form-title">📝 ספרו לנו קצת על השגרה שלכם:</div>', unsafe_allow_html=True)
     
     col1, col2 = st.columns(2)
     
@@ -121,7 +168,7 @@ with st.form("personality_form"):
     st.write("")
     submitted = st.form_submit_button("🔍 גלו מה האישיות שלי")
 
-# 6. הצגת התוצאה בלחיצה על הכפתור
+# 7. הצגת התוצאה בלחיצה על הכפתור
 if submitted:
     user_data = pd.DataFrame([[alone, events, outside, friends, posts]], columns=[
         'Time_spent_Alone',
