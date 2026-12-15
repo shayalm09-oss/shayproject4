@@ -199,7 +199,7 @@ if submitted:
     
     # Visual celebration & notification that the model finished!
     st.toast("Done! Here is your result ✅")
-    st.balloons()
+    st.snow()
     
     # Result Card
     if prediction == 1:
